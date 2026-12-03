@@ -1,0 +1,102 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model TournamentSettings {
+  id                 Int      @id @default(1)
+  name               String   @default("Premier Local Cricket League 2026")
+  subtitle           String   @default("Official Live Player Auction")
+  logoUrl            String?
+  rngDurationMs      Int      @default(4000)
+  quickBidIncrements String   @default("[50,100,200,500]")
+  soundEnabled       Boolean  @default(true)
+  customRoles        String   @default("[\"Batsman\",\"Bowler\",\"All-rounder\",\"Wicketkeeper\",\"Wicketkeeper-Batsman\"]")
+  updatedAt          DateTime @updatedAt
+}
+
+model Team {
+  id              Int                  @id @default(autoincrement())
+  slotNumber      Int                  @unique
+  name            String
+  shortCode       String
+  logoUrl         String?
+  color           String               @default("#D4AF37")
+  ownerName       String
+  coOwnerName     String?
+  startingBudget  Int                  @default(8000)
+  amountSpent     Int                  @default(0)
+  remainingBudget Int                  @default(8000)
+  players         Player[]
+  transactions    AuctionTransaction[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model Player {
+  id              Int                  @id @default(autoincrement())
+  serialNumber    Int                  @unique
+  formNumber      String
+  name            String
+  role            String
+  fitness         String               @default("Fit")
+  photoUrl        String?
+  status          String               @default("AVAILABLE") // AVAILABLE | SOLD | UNSOLD
+  soldPrice       Int?
+  teamId          Int?
+  team            Team?                @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  wasDrawnInRound Boolean              @default(false)
+  drawOrder       Int?
+  transactions    AuctionTransaction[]
+  drawHistory     DrawHistory[]
+  createdAt       DateTime             @default(now())
+  updatedAt       DateTime             @updatedAt
+}
+
+model AuctionState {
+  id                   Int       @id @default(1)
+  phase                String    @default("WELCOME") // WELCOME | STARTING | LIVE | BREAK | COMPLETED
+  stage                String    @default("IDLE") // IDLE | RANDOMIZING | PLAYER_REVEAL | SOLD | UNSOLD
+  currentPlayerId      Int?
+  currentBid           Int       @default(0)
+  currentBiddingTeamId Int?
+  isPaused             Boolean   @default(false)
+  roundNumber          Int       @default(1)
+  isReauction          Boolean   @default(false)
+  rngTargetSerial      Int?
+  rngStartedAt         DateTime?
+  rngDurationMs        Int       @default(4000)
+  lastSaleTeamId       Int?
+  lastSaleAmount       Int?
+  lastSalePlayerId     Int?
+  updatedAt            DateTime  @updatedAt
+}
+
+model AuctionTransaction {
+  id             Int      @id @default(autoincrement())
+  type           String   // SALE | UNSOLD | UNDO | CORRECTION
+  playerId       Int
+  player         Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  teamId         Int?
+  team           Team?    @relation(fields: [teamId], references: [id], onDelete: SetNull)
+  amount         Int      @default(0)
+  previousTeamId Int?
+  previousAmount Int?
+  roundNumber    Int      @default(1)
+  note           String?
+  isUndone       Boolean  @default(false)
+  createdAt      DateTime @default(now())
+}
+
+model DrawHistory {
+  id           Int      @id @default(autoincrement())
+  playerId     Int
+  player       Player   @relation(fields: [playerId], references: [id], onDelete: Cascade)
+  serialNumber Int
+  roundNumber  Int
+  drawnAt      DateTime @default(now())
+}

@@ -1,0 +1,12 @@
+node_modules/
+dist/
+client/dist/
+data/
+backups/
+uploads/players/*
+uploads/teams/*
+uploads/tournament/*
+!uploads/**/.gitkeep
+.env
+*.db
+*.db-journal
